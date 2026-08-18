@@ -1,0 +1,580 @@
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap');
+
+:root {
+  --bg-color: #050505;
+  --text-color: #e8e2d4;
+  --accent-color: #ff6b1a;
+  --shadow-blue: #0a0e14;
+  --cold-grey-blue: #7d8ba1;
+  --hud-line: rgba(125, 139, 161, 0.15);
+
+  /* Edge inset for the HUD, plus any device safe area (notch, home bar). */
+  --hud-pad-x: 3.5rem;
+  --hud-pad-y: 2.5rem;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  overflow-x: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+.display-text {
+  font-family: 'Instrument Serif', serif;
+  text-transform: none;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1;
+}
+
+/* ============================================================
+   Lenis
+   ============================================================ */
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+.lenis.lenis-scrolling iframe {
+  pointer-events: none;
+}
+
+/* ============================================================
+   Stage / canvas layers
+   ============================================================ */
+
+.canvas-layer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  /* dvh so the canvas fills the space actually visible on mobile, where the
+     browser chrome expands and collapses during scroll. */
+  height: 100dvh;
+  z-index: 1;
+}
+
+/* The scroll track. Its length is what maps scroll distance to journey
+   progress. svh (not dvh) on purpose: dvh changes as the mobile toolbar hides,
+   which would silently change the total scrollable distance mid-flight. */
+.scroll-track {
+  position: relative;
+  z-index: 0;
+  width: 100%;
+  height: 1000vh;
+  height: 1000svh;
+}
+
+/* ============================================================
+   HUD
+   ============================================================ */
+
+.hud {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  z-index: 20;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-sizing: border-box;
+  font-family: 'Space Mono', monospace;
+  padding: calc(var(--hud-pad-y) + env(safe-area-inset-top)) calc(var(--hud-pad-x) + env(safe-area-inset-right))
+    calc(var(--hud-pad-y) + env(safe-area-inset-bottom)) calc(var(--hud-pad-x) + env(safe-area-inset-left));
+}
+
+.hud-header,
+.hud-footer {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  gap: 1rem;
+  font-size: 0.65rem;
+  letter-spacing: 0.2em;
+  color: var(--cold-grey-blue);
+  text-transform: uppercase;
+}
+
+.hud-header {
+  align-items: flex-start;
+  border-bottom: 1px solid var(--hud-line);
+  padding-bottom: 1.2rem;
+}
+
+.hud-footer {
+  align-items: flex-end;
+  border-top: 1px solid var(--hud-line);
+  padding-top: 1.2rem;
+}
+
+.hud-brand {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  min-width: 0;
+}
+
+.hud-brand-mark {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  white-space: nowrap;
+}
+
+.hud-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--accent-color);
+  box-shadow: 0 0 8px var(--accent-color);
+  flex: none;
+}
+
+.hud-name {
+  color: var(--text-color);
+  font-weight: 700;
+}
+
+.hud-sub {
+  opacity: 0.6;
+  white-space: nowrap;
+}
+
+.hud-telemetry {
+  display: flex;
+  gap: 2.5rem;
+  align-items: center;
+}
+
+.hud-readout {
+  white-space: nowrap;
+}
+
+.hud-label {
+  opacity: 0.5;
+}
+
+.hud-value {
+  color: var(--text-color);
+}
+
+.hud-value--accent {
+  color: var(--accent-color);
+  font-weight: 700;
+}
+
+.hud-actions {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  pointer-events: auto;
+}
+
+/* ============================================================
+   Audio toggle
+   ============================================================ */
+
+.audio-toggle {
+  background: transparent;
+  border: 1px solid rgba(125, 139, 161, 0.3);
+  color: var(--cold-grey-blue);
+  padding: 0.4rem 0.8rem;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: color 0.3s ease, border-color 0.3s ease;
+  /* Comfortable touch target without changing the visual box. */
+  min-height: 34px;
+}
+
+.audio-toggle:hover,
+.audio-toggle:focus-visible {
+  border-color: rgba(125, 139, 161, 0.6);
+  outline: none;
+}
+
+.audio-toggle.is-on {
+  color: var(--accent-color);
+}
+
+.audio-bars {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  height: 10px;
+}
+
+.audio-bars i {
+  display: block;
+  width: 2px;
+  background-color: currentColor;
+  transition: height 0.25s ease;
+}
+
+.audio-bars i:nth-child(1) { height: 4px; }
+.audio-bars i:nth-child(2) { height: 2px; }
+.audio-bars i:nth-child(3) { height: 3px; }
+
+.audio-toggle.is-on .audio-bars i:nth-child(1) { height: 10px; }
+.audio-toggle.is-on .audio-bars i:nth-child(2) { height: 6px; }
+.audio-toggle.is-on .audio-bars i:nth-child(3) { height: 8px; }
+
+/* ============================================================
+   Left timeline
+   ============================================================ */
+
+.timeline {
+  position: absolute;
+  left: var(--hud-pad-x);
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  font-size: 0.55rem;
+  letter-spacing: 0.2em;
+}
+
+.timeline-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: rgba(125, 139, 161, 0.35);
+  transition: color 0.4s ease;
+}
+
+.timeline-item::before {
+  content: '';
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background-color: rgba(125, 139, 161, 0.4);
+  transition: all 0.4s ease;
+}
+
+.timeline-item.is-active {
+  color: var(--text-color);
+  font-weight: 700;
+}
+
+.timeline-item.is-active::before {
+  width: 6px;
+  height: 6px;
+  background-color: var(--accent-color);
+  box-shadow: 0 0 6px var(--accent-color);
+}
+
+/* ============================================================
+   Narrative stages
+   ============================================================ */
+
+.stage-layer {
+  flex: 1;
+  position: relative;
+}
+
+.stage {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  max-width: 650px;
+  /* Hidden at the wrapper, not just on the children: the specs grid's
+     border-top belongs to this element, and leaving it visible drew a rule
+     across the viewport for all eleven stages at once. */
+  opacity: 0;
+  visibility: hidden;
+}
+
+.stage--top { top: 15%; }
+.stage--bottom { bottom: 10%; }
+
+.stage--left {
+  left: 9%;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.stage--right {
+  right: 9%;
+  align-items: flex-end;
+  text-align: right;
+}
+
+.stage-num {
+  font-size: 0.65rem;
+  letter-spacing: 0.3em;
+  color: var(--accent-color);
+  opacity: 0;
+}
+
+.display-text {
+  font-family: 'Instrument Serif', serif;
+  font-size: clamp(3.8rem, 8.5vw, 7.8rem);
+  color: var(--text-color);
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: -0.025em;
+  line-height: 0.92;
+}
+
+.fact-text {
+  font-family: 'Space Mono', monospace;
+  font-size: clamp(0.65rem, 1.2vw, 0.8rem);
+  letter-spacing: 0.2em;
+  color: #a4b3c9;
+  text-transform: uppercase;
+  max-width: 540px;
+  line-height: 1.4;
+}
+
+.split-text-container {
+  line-height: 1.1;
+  display: inline-block;
+}
+
+/* One clipping box per word: the characters slide up from under a mask, and a
+   line can never break inside a word. The padding/negative-margin pair keeps
+   the mask off the glyphs themselves, since .display-text runs a line-height
+   below 1 and ascenders would otherwise be shaved. */
+.split-word {
+  display: inline-block;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+.display-text .split-word {
+  overflow: hidden;
+  padding: 0.18em 0;
+  margin: -0.18em 0;
+}
+
+.split-char {
+  display: inline-block;
+  transform: translateY(120%);
+  opacity: 0;
+}
+
+.spec-grid {
+  display: flex;
+  gap: 1.8rem;
+  margin-top: 1.2rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--hud-line);
+  flex-wrap: wrap;
+}
+
+.spec-item {
+  opacity: 0;
+}
+
+.spec-key {
+  font-size: 0.55rem;
+  color: var(--cold-grey-blue);
+  letter-spacing: 0.15em;
+}
+
+.spec-val {
+  font-size: 0.7rem;
+  color: var(--text-color);
+  font-weight: 700;
+  /* "12,742 KM" is one value, not two words to be broken across lines. */
+  white-space: nowrap;
+}
+
+.scroll-cue {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  opacity: 0.6;
+}
+
+.scroll-cue span:last-child {
+  animation: bounce 2s infinite;
+}
+
+@keyframes bounce {
+  0%,
+  100% { transform: translateY(0); }
+  50% { transform: translateY(4px); }
+}
+
+/* ============================================================
+   Tablet / small laptop
+   ============================================================ */
+
+@media (max-width: 1024px) {
+  :root {
+    --hud-pad-x: 2rem;
+    --hud-pad-y: 1.75rem;
+  }
+
+  .hud-brand { gap: 1.2rem; }
+  .hud-telemetry { gap: 1.5rem; }
+  .hud-actions { gap: 1rem; }
+  .hud-sub { display: none; }
+
+  .stage--left { left: 6%; }
+  .stage--right { right: 6%; }
+  .stage { max-width: 70%; }
+}
+
+/* ============================================================
+   Phone
+   ============================================================ */
+
+@media (max-width: 768px) {
+  :root {
+    --hud-pad-x: 1.25rem;
+    --hud-pad-y: 1.1rem;
+  }
+
+  .hud-header {
+    flex-wrap: wrap;
+    align-items: center;
+    padding-bottom: 0.8rem;
+    font-size: 0.55rem;
+  }
+
+  /* Brand and audio on the first row, telemetry on its own row beneath. */
+  .hud-brand { order: 1; flex: 1 1 auto; }
+  .hud-actions { order: 2; }
+  .hud-telemetry {
+    order: 3;
+    flex: 1 0 100%;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: 0.7rem;
+  }
+
+  /* No horizontal room for a fixed rail beside the content. */
+  .timeline { display: none; }
+
+  /* Right-aligned stages would collide with the screen edge and leave the
+     text ragged in a 6rem-wide column, so everything squares up left. */
+  .stage,
+  .stage--left,
+  .stage--right {
+    left: var(--hud-pad-x);
+    right: var(--hud-pad-x);
+    align-items: flex-start;
+    text-align: left;
+    max-width: none;
+    gap: 0.6rem;
+  }
+
+  .stage--top,
+  .stage--bottom {
+    top: auto;
+    bottom: 8%;
+  }
+
+  .display-text { font-size: clamp(2.6rem, 13vw, 4.2rem); }
+
+  .fact-text {
+    font-size: 0.6rem;
+    letter-spacing: 0.14em;
+    max-width: none;
+  }
+
+  .spec-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.8rem 1rem;
+    width: 100%;
+    margin-top: 0.9rem;
+  }
+
+  .spec-item { min-width: 0; }
+
+  .hud-footer {
+    font-size: 0.55rem;
+    padding-top: 0.8rem;
+  }
+
+  /* Coordinates are flavour text; progress is not. */
+  .hud-coords { display: none; }
+}
+
+@media (max-width: 420px) {
+  .hud-telemetry { font-size: 0.5rem; }
+  .scroll-cue { display: none; }
+  .spec-key { font-size: 0.5rem; }
+  .spec-val { font-size: 0.65rem; }
+}
+
+/* ============================================================
+   Landscape phone: almost no vertical room
+   ============================================================ */
+
+@media (max-height: 520px) and (orientation: landscape) {
+  :root {
+    --hud-pad-y: 0.7rem;
+  }
+
+  .timeline { display: none; }
+  .fact-text { display: none; }
+  .display-text { font-size: clamp(2rem, 7vh, 3rem); }
+  .spec-grid { margin-top: 0.5rem; padding-top: 0.5rem; }
+  .stage--top,
+  .stage--bottom { top: auto; bottom: 6%; }
+}
+
+/* ============================================================
+   Reduced motion
+   ============================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-cue span:last-child { animation: none; }
+  .audio-bars i,
+  .timeline-item,
+  .timeline-item::before { transition: none; }
+}
